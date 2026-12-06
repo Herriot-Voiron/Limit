@@ -463,19 +463,25 @@ function render(){
 
 // ---------- Anneau des nations ----------
 function ringSVG(hl){
-  const W=520,H=330,cx=W/2,cy=H/2,rx=205,ry=125;
+  // Chaque nation : un disque avec le numéro de table, et son nom complet en dessous (texte sombre avec un liseré blanc)
+  const W=560,H=400,cx=W/2,cy=185,rx=215,ry=125;
   const pos=[...Array(NB)].map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/NB;return [cx+rx*Math.cos(a),cy+ry*Math.sin(a)];});
+  const wrap=t=>{ const w=String(t||"").split(/\s+/), L=[""]; w.forEach(x=>{ const c=L[L.length-1]; if(c&&(c+" "+x).length>16&&L.length<2) L.push(x); else L[L.length-1]=c?c+" "+x:x; }); return L; };
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte du continent : six nations autour de la mer intérieure">`;
-  s+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx-62}" ry="${ry-50}" fill="#CFE3EA" stroke="#9CC3D0" stroke-width="2"/>`;
+  s+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx-70}" ry="${ry-55}" fill="#CFE3EA" stroke="#9CC3D0" stroke-width="2"/>`;
   s+=`<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="15" font-weight="700" fill="#1F4E5F">Mer intérieure</text><text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="12" fill="#1F4E5F">Marché · Banque mondiale</text>`;
   if(S.gen>=WORLD_G){ for(let i=0;i<NB;i++) for(let j=i+2;j<NB;j++){ if(i===0&&j===NB-1) continue;
     s+=`<line x1="${pos[i][0]}" y1="${pos[i][1]}" x2="${pos[j][0]}" y2="${pos[j][1]}" stroke="#C23AA8" stroke-width="1.5" stroke-dasharray="5 5" opacity=".45"/>`; } }
   for(let i=0;i<NB;i++){ const j=right(i); s+=`<line x1="${pos[i][0]}" y1="${pos[i][1]}" x2="${pos[j][0]}" y2="${pos[j][1]}" stroke="#1F3A44" stroke-width="4" opacity=".55"/>`; }
+  const halo='stroke="#fff" stroke-width="4" paint-order="stroke" stroke-linejoin="round"';
   pos.forEach(([x,y],i)=>{
-    const n=S.nations[i], on=hl===i;
-    s+=`<g><circle cx="${x}" cy="${y}" r="${on?40:34}" fill="${n.color}" stroke="${on?"#F2B705":"#fff"}" stroke-width="${on?6:3}"/>`;
-    s+=`<text x="${x}" y="${y-3}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${esc((n.name||"").slice(0,13))}</text>`;
-    s+=`<text x="${x}" y="${y+14}" text-anchor="middle" font-size="11" fill="#fff">table ${i+1}</text>${n.fmi&&fmiBan(i)?`<text x="${x}" y="${y+(on?56:50)}" text-anchor="middle" font-size="12" font-weight="700" fill="#B3261E">plan du FMI</text>`:""}</g>`;
+    const n=S.nations[i], on=hl===i, r=on?30:26;
+    s+=`<g><circle cx="${x}" cy="${y}" r="${r}" fill="${n.color}" stroke="${on?"#F2B705":"#fff"}" stroke-width="${on?6:3}"/>`;
+    s+=`<text x="${x}" y="${y+8}" text-anchor="middle" font-size="22" font-weight="700" fill="#fff">${i+1}</text>`;
+    const L=wrap(n.name); let ty=y+r+16;
+    L.forEach(l=>{ s+=`<text x="${x}" y="${ty}" text-anchor="middle" font-size="14" font-weight="700" fill="#1D1D1B" ${halo}>${esc(l)}</text>`; ty+=16; });
+    if(n.fmi&&fmiBan(i)) s+=`<text x="${x}" y="${ty}" text-anchor="middle" font-size="12" font-weight="700" fill="#B3261E" ${halo}>plan du FMI</text>`;
+    s+=`</g>`;
   });
   return s+"</svg>";
 }
