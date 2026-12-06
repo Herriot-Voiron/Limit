@@ -604,18 +604,19 @@ function vPlay(){
 function worldCard(){
   const w=S.world, c=S.cfg;
   const pct=(v,m)=>Math.max(0,Math.min(100,v/m*100));
-  const gauge=(lab,v,m,col)=>`<div class="gauge"><div class="lbl"><span>${lab}</span><span>${v} / ${m}</span></div><div class="bar"><div style="width:${pct(v,m)}%;background:${pct(v,m)<25?"var(--danger)":col}"></div></div></div>`;
+  const gauge=(lab,v,m,col)=>`<div class="gauge"><div class="lbl"><span>${lab}</span><span>${v} / ${m}</span></div><div class="bar"><div style="width:${pct(v,m)}%;background:${pct(v,m)>75?"var(--danger)":col}"></div></div></div>`;
   const cr=w.crises;
   const slot=k=>({fin:["Financière","#B8860B"],eco:["Écologique","#2B2B2B"],mil:["Militaire","#C62828"]})[k];
   const debt=S.nations.reduce((a,n,i)=>a+openDebt(i),0);
   return `<div class="card"><h3>Les limites de la planète</h3>
-    ${gauge("Réserve de pollution",w.poll,c.poll,"#5B6B70")}
-    ${gauge("Réserve de déstabilisation",w.dest,c.dest,"#C62828")}
-    <div class="muted" style="font-size:.85rem">Réserves comptées à l’étape Crises mondiales.${S.gen>=DEBT_G?` Dette mondiale en cours : <b>${debt} $</b>.`:""}</div>
+    ${gauge("Pollution émise",emitted("poll"),c.poll,"#5B6B70")}
+    ${gauge("Déstabilisation",emitted("dest"),c.dest,"#C62828")}
+    <div class="muted" style="font-size:.85rem">Quand une jauge est pleine, la réserve est vide : crise mondiale. Comptées à l’étape Crises mondiales.${S.gen>=DEBT_G?` Dette mondiale en cours : <b>${debt} $</b>.`:""}</div>
     <div class="lbl" style="font-weight:700;margin-top:.6rem">Crises mondiales : ${cr.length} / 4</div>
     <div class="crises">${[0,1,2,3].map(k=>cr[k]?`<span style="background:${slot(cr[k].k)[1]};border:0">${slot(cr[k].k)[0]}<br>${GENS[cr[k].g-1].p}</span>`:"<span></span>").join("")}</div>
   </div>`;
 }
+function emitted(k){ return Math.max(0,(+S.cfg[k]||0)-(+S.world[k]||0)); }
 function leadOrder(){ const o=[]; let k=S.lead||0; for(let n=0;n<NB;n++){ o.push(k); k=left(k); } return o; }
 function orderBox(){
   return `<div class="box watch"><b class="t">Ordre de passage (tuile Leadership)</b>${leadOrder().map((i,k)=>`<span class="chip" style="background:${S.nations[i].color};margin:2px">${k+1}. ${esc(nname(i))}</span>`).join(" ")}</div>`;
@@ -652,7 +653,7 @@ const CRISES = {
 };
 function crisesBlock(){
   const here=crisesAt(S.gen), w=S.world;
-  let s=`<div class="box decide profonly"><b class="t">Le professeur compte les réserves</b><div class="row">
+  let s=`<div class="box decide profonly"><b class="t">Le professeur compte les jetons restant dans les réserves</b><div class="row">
     <label>Pollution : <input type="number" min="0" style="width:5em" data-res="poll" value="${w.poll}"></label>
     <label>Déstabilisation : <input type="number" min="0" style="width:5em" data-res="dest" value="${w.dest}"></label></div></div>`;
   const sugg={eco:w.poll<=0, mil:w.dest<=0};
@@ -742,7 +743,7 @@ function vStudent(){
     ${head}
     <div class="rp-grid ${(visual||st.ex)&&!st.speech?"":"one"}">${(visual||st.ex)&&!st.speech?`<div>${visual}${exHTML(st)}</div>`:""}${card}</div>
     <div class="timer" id="timer"><span class="lab">${st.rounds?"Manche "+S.round:st.speech?"Temps de parole":"Minuteur"}</span><span class="clock">0:00</span></div>
-    <div class="rp-foot"><span class="pill">Crises mondiales : ${crisesTotal()} / 4</span><span class="pill">Pollution : ${S.world.poll}</span><span class="pill">Déstabilisation : ${S.world.dest}</span><span class="pill">${S.gen<WORLD_G?"Interactions : voisins seulement":"Mondialisation : monde ouvert"}</span></div>
+    <div class="rp-foot"><span class="pill">Crises mondiales : ${crisesTotal()} / 4</span><span class="pill">Pollution : ${emitted("poll")} / ${S.cfg.poll} avant la crise écologique</span><span class="pill">Déstabilisation : ${emitted("dest")} / ${S.cfg.dest} avant la crise militaire</span><span class="pill">${S.gen<WORLD_G?"Interactions : voisins seulement":"Mondialisation : monde ouvert"}</span></div>
   </div>`;
 }
 
@@ -817,7 +818,7 @@ function vPhotos(){
     ${snaps.length>1?`<label>Voir : <select id="snapSel">${snaps.map(x=>`<option value="${x.id}" ${cur&&x.id===cur.id?"selected":""}>${esc(x.label)}</option>`).join("")}</select></label>`:""}</div></div>`;
   if(!cur) return head+`<div class="card"><p class="muted">Aucune photo pour l’instant.</p></div>`;
   return head+`<div class="card" style="margin-bottom:1rem"><h2>${esc(cur.label)}</h2>
-    <p class="body" style="margin:.2em 0">Arrêt en <b>${esc(cur.period)}</b>, à l’étape <b>${esc(cur.step)}</b>. Pollution : ${cur.world.poll} · déstabilisation : ${cur.world.dest} · crises : ${cur.world.crises.length} / 4.</p></div>
+    <p class="body" style="margin:.2em 0">Arrêt en <b>${esc(cur.period)}</b>, à l’étape <b>${esc(cur.step)}</b>. Jetons restants dans les réserves : pollution ${cur.world.poll}, déstabilisation ${cur.world.dest} · crises : ${cur.world.crises.length} / 4.</p></div>
     <div class="nations">${SLOTS.map(sl=>{ const key=cur.id+":"+sl.k; const col=sl.i===null?"#1D1D1B":S.nations[sl.i].color;
       return `<div class="card nation slot" style="border-top-color:${col}"><h3>${esc(slotName(sl))}</h3>
         <img data-ph="${key}" alt="Photo : ${esc(slotName(sl))}" style="width:100%;border-radius:10px;display:none"><div class="nophoto" style="border:2px dashed var(--line);border-radius:10px;padding:1.2rem;text-align:center;color:var(--muted)">Pas encore de photo</div>
